@@ -8,7 +8,7 @@ import type { Deployment } from '../domain/model/deployment'
  * Flip a value back to `false` and deploy to resume.
  */
 export const MAINTENANCE: Readonly<Record<Deployment, boolean>> = {
-  mainnet: true,
+  mainnet: false,
   testnet: false,
   'testnet-arb': false,
 }
