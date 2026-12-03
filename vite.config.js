@@ -17,6 +17,7 @@ export default defineConfig({
         main: 'src/index.html',
         testnet: 'src/testnet.html',
         'testnet-arb': 'src/testnet-arb.html',
+        maintenance: 'src/maintenance.html',
       },
     },
   },
