@@ -31,6 +31,8 @@ import {
 } from '../adapters/driving/ui/components/wallet-header.component'
 import { mountPageChrome } from '../adapters/driving/ui/components/page-chrome.component'
 import { mountThemeToggle } from '../adapters/driving/ui/components/theme-toggle.component'
+import { mountMaintenance } from '../adapters/driving/ui/components/maintenance.component'
+import { MAINTENANCE, MAINTENANCE_MESSAGE } from '../config/maintenance'
 import { routeForChainId } from '../config/networks'
 import { validateHathorAddress } from '../domain/hathor-address'
 import { AddressCryptoAdapter } from '../adapters/driven/crypto/address-crypto.adapter'
@@ -62,6 +64,15 @@ export function mountUi(container: Container, useCases: UseCases, root: Document
   const { store, deployment, route } = container
   const tokens = tokensFor(deployment)
   const getEvmAddress = () => store.getState().evmAddress
+
+  // While a deployment is in maintenance, every use case that starts a transfer
+  // refuses before touching a wallet. The disabled buttons are only the visible
+  // half of this.
+  const maintenance = MAINTENANCE[deployment]
+  const unlessMaintenance = <A extends unknown[], R>(
+    run: (...args: A) => Promise<R>,
+  ): ((...args: A) => Promise<R>) =>
+    maintenance ? () => Promise.reject(new Error(MAINTENANCE_MESSAGE)) : run
 
   const toasts = bindToasts(root, container.scheduler)
 
@@ -95,7 +106,7 @@ export function mountUi(container: Container, useCases: UseCases, root: Document
     toasts,
     tokenSelect: hathorTokenSelect,
     refreshBalance: useCases.refreshHathorBalance,
-    sendTransfer: useCases.sendHathorTransfer,
+    sendTransfer: unlessMaintenance(useCases.sendHathorTransfer),
     getEvmAddress,
 
     // The port is deployment-scoped; the form should not have to carry that.
@@ -152,8 +163,8 @@ export function mountUi(container: Container, useCases: UseCases, root: Document
     getMaxTransferable: useCases.getMaxTransferable,
     isApproved: useCases.checkAllowance,
     loadParameters: (tokenAddress) => infoPanel.refresh(tokenAddress),
-    approve: useCases.approveSpend,
-    cross: useCases.crossToken,
+    approve: unlessMaintenance(useCases.approveSpend),
+    cross: unlessMaintenance(useCases.crossToken),
     isValidHathorAddress: (address) =>
       validateHathorAddress(address, deployment, new AddressCryptoAdapter()),
   })
@@ -203,6 +214,7 @@ export function mountUi(container: Container, useCases: UseCases, root: Document
   })
 
   mountPageChrome(root, deployment)
+  if (maintenance) mountMaintenance(root, MAINTENANCE_MESSAGE)
   mountThemeToggle(root)
 
   // The two behaviours Bootstrap's JS provided beyond the dropdown: the active
