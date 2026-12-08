@@ -1,4 +1,5 @@
 import BigNumber from 'bignumber.js'
+import { escapeHtml } from './escape'
 
 /**
  * Formats an amount for a history row, at the token's Hathor precision.
@@ -24,7 +25,7 @@ import BigNumber from 'bignumber.js'
  * lines up the decimal points, and the symbols after them.
  */
 export function amountMarkup(formatted: string, symbol: string | null | undefined): string {
-  return `<span class="amount-value">${formatted}</span> <span class="amount-symbol">${symbol ?? ''}</span>`
+  return `<span class="amount-value">${escapeHtml(formatted)}</span> <span class="amount-symbol">${escapeHtml(symbol)}</span>`
 }
 
 export function formatRowAmount(

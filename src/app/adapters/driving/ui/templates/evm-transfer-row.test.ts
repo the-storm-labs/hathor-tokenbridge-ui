@@ -107,3 +107,43 @@ describe('evmTransferRow amount', () => {
     )
   })
 })
+
+describe('evmTransferRow with values it did not choose', () => {
+  // Every field of a record comes from outside the page. The destination in
+  // particular is free text on the EVM side: whatever the sender typed.
+  const MARKUP = '"><img src=x onerror=alert(1)>'
+
+  it('shows them as text, never as markup', () => {
+    const html = evmTransferRow(
+      transfer({
+        transactionHash: `0xabcdef${MARKUP}`,
+        receiver: `H${MARKUP}`,
+        tokenFrom: `<b>USDC</b>`,
+        amount: `<i>3</i>`,
+        federation: federation({ delivered: true, deliveryTxId: MARKUP }),
+      }),
+      CONTEXT,
+    )
+
+    expect(html).not.toContain('<img')
+    expect(html).not.toContain('<b>')
+    expect(html).not.toContain('<i>3')
+    expect(html).toContain('&lt;b&gt;USDC&lt;/b&gt;')
+  })
+
+  it('cannot break out of a link or a tooltip', () => {
+    const html = evmTransferRow(transfer({ receiver: 'H" onmouseover="alert(1)' }), CONTEXT)
+
+    expect(html).not.toContain('" onmouseover="')
+    expect(html).toContain('title="H&quot; onmouseover=&quot;alert(1)"')
+  })
+
+  it('leaves an ordinary row exactly as it was', () => {
+    const receiver = 'HEdGWy3vQbAY6aEhZBGzwFLPAh4jbpEnTP'
+    const html = evmTransferRow(transfer({ receiver }), CONTEXT)
+
+    expect(html).toContain(`href="https://arbiscan.io/tx/${'0x' + 'ab'.repeat(32)}"`)
+    expect(html).toContain(`href="https://explorer.hathor.network/address/${receiver}"`)
+    expect(html).toContain('<span class="amount-symbol">USDC</span>')
+  })
+})
