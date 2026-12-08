@@ -9,6 +9,7 @@ import { approvalMeter } from './approval-meter'
 import { amountMarkup, formatRowAmount } from './amount'
 import { transferDate, type DateFormatter } from './transfer-date'
 import { dashboardLink } from './dashboard-link'
+import { escapeHtml, safeUrl } from './escape'
 
 /**
  * One row of the EVM→Hathor history table.
@@ -76,15 +77,15 @@ export function evmTransferRow(
 /** The destination, shortened, linked to its page on the Hathor explorer. */
 function receiverCell(receiver: string | null | undefined, hathorExplorer: string): string {
   if (!receiver) return '—'
-  const url = `${hathorExplorer}/address/${encodeURIComponent(receiver)}`
-  return `<a href="${url}" target="_blank" rel="noopener noreferrer" title="${receiver}">${truncateMiddle(receiver, 6, 4)}</a>`
+  const url = safeUrl(`${hathorExplorer}/address/${encodeURIComponent(receiver)}`)
+  return `<a href="${url}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(receiver)}">${escapeHtml(truncateMiddle(receiver, 6, 4))}</a>`
 }
 
 /** The status column: where the transfer is on its way to Hathor. */
 function stageCell(stage: EvmToHathorStage, hathorExplorer: string): string {
   switch (stage.kind) {
     case 'confirming':
-      return `${badge('secondary', 'fa-hourglass-half', 'Confirming on Arbitrum')} <small class="text-muted">${stage.humanTimeRemaining.replace(/^\|\s*/, '')}</small>`
+      return `${badge('secondary', 'fa-hourglass-half', 'Confirming on Arbitrum')} <small class="text-muted">${escapeHtml(stage.humanTimeRemaining.replace(/^\|\s*/, ''))}</small>`
     case 'awaiting-federation':
       return badge('warning', 'fa-hourglass-half', 'Waiting for the federation')
     case 'signing':
@@ -98,7 +99,7 @@ function stageCell(stage: EvmToHathorStage, hathorExplorer: string): string {
     case 'delivered': {
       const label = badge('success', 'fa-check-circle', 'Delivered')
       if (!stage.hathorTxId) return label
-      const url = `${hathorExplorer}/transaction/${stage.hathorTxId}`
+      const url = safeUrl(`${hathorExplorer}/transaction/${encodeURIComponent(stage.hathorTxId)}`)
       // A link, not the id: half a hash tells the user nothing.
       return `${label} <a class="dashboard-link" href="${url}" target="_blank" rel="noopener noreferrer" title="The transaction that delivered the tokens on Hathor">View on Hathor&nbsp;&#8599;</a>`
     }
@@ -120,6 +121,7 @@ function hashCell(
 ): string {
   if (!hash) return `<th scope="row">—</th>`
 
-  const short = `${hash.substring(0, 8)}...${hash.slice(-8)}`
-  return `<th scope="row"><a class="tx-hash" href="${explorer}/tx/${hash}">${short}</a>${dashboardLink(hash, dashboardUrl)}</th>`
+  const short = escapeHtml(`${hash.substring(0, 8)}...${hash.slice(-8)}`)
+  const url = safeUrl(`${explorer}/tx/${encodeURIComponent(hash)}`)
+  return `<th scope="row"><a class="tx-hash" href="${url}">${short}</a>${dashboardLink(hash, dashboardUrl)}</th>`
 }

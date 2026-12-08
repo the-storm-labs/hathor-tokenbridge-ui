@@ -1,3 +1,4 @@
+import { escapeHtml, safeUrl } from '../templates/escape'
 import { truncateMiddle } from '../../../../domain/tx-id'
 import { messageOf } from '../messages'
 import type { BridgeRoute } from '../../../../domain/model/network'
@@ -375,10 +376,11 @@ export function mountWalletHeader(root: Document, deps: WalletHeaderDeps): Walle
 }
 
 function walletRow(wallet: DiscoveredWallet): string {
-  return `<li class="list-group-item d-flex justify-content-between align-items-center" data-rdns="${wallet.rdns}">
+  // A wallet describes itself: its name, id and icon are whatever the extension announced.
+  return `<li class="list-group-item d-flex justify-content-between align-items-center" data-rdns="${escapeHtml(wallet.rdns)}">
         <div>
-          <img src="${wallet.icon}" alt="${wallet.name}" width="30" height="30" class="mr-2">
-          ${wallet.name}
+          <img src="${safeUrl(wallet.icon, { allowImageData: true })}" alt="${escapeHtml(wallet.name)}" width="30" height="30" class="mr-2">
+          ${escapeHtml(wallet.name)}
         </div>
         <button class="btn btn-primary btn-sm">Connect</button>
       </li>`

@@ -3,6 +3,7 @@ import { TransferStatus } from '../../../../ports/driven/bridge-api.port'
 import { approvalMeter } from './approval-meter'
 import { amountMarkup, formatRowAmount } from './amount'
 import { dashboardLink } from './dashboard-link'
+import { escapeHtml, safeUrl } from './escape'
 import { transferDate, type DateFormatter } from './transfer-date'
 
 /**
@@ -83,8 +84,9 @@ function hashCell(
       : unavailableCell('th')
   }
 
-  const short = `${hash.substring(0, 8)}...${hash.slice(-8)}`
-  return `<th scope="row" class="align-middle"><a class="tx-hash" href="${explorerUrl}/transaction/${hash}" target="_blank">${short}</a>${track}</th>`
+  const short = escapeHtml(`${hash.substring(0, 8)}...${hash.slice(-8)}`)
+  const url = safeUrl(`${explorerUrl}/transaction/${encodeURIComponent(hash)}`)
+  return `<th scope="row" class="align-middle"><a class="tx-hash" href="${url}" target="_blank" rel="noopener noreferrer">${short}</a>${track}</th>`
 }
 
 /**
@@ -93,7 +95,7 @@ function hashCell(
  */
 function senderCell(sender: string | null | undefined): string {
   if (isEvmSideAddress(sender)) return unavailableMarkup()
-  return truncateMiddle(sender || '—', 6, 4)
+  return escapeHtml(truncateMiddle(sender || '—', 6, 4))
 }
 
 const unavailableMarkup = () =>

@@ -196,3 +196,52 @@ describe('the Date column', () => {
     )
   })
 })
+
+describe('hathorTransferRow with values it did not choose', () => {
+  const MARKUP = '"><img src=x onerror=alert(1)>'
+
+  it('shows them as text, never as markup', () => {
+    const html = hathorTransferRow(
+      {
+        transactionHash: EVM_TX,
+        hathorTxId: `0000${MARKUP}`,
+        sender: `<script>alert(1)</script>`,
+        amount: '<i>5</i>',
+        tokenSymbol: '<b>HTR</b>',
+        status: 0,
+        votes: 0,
+        signatures: 0,
+      } as unknown as Parameters<typeof hathorTransferRow>[0],
+      EXPLORER,
+      4,
+    )
+
+    expect(html).not.toContain('<img')
+    expect(html).not.toContain('<script')
+    expect(html).not.toContain('<b>')
+    expect(html).not.toContain('<i>5')
+    expect(html).toContain('&lt;b&gt;HTR&lt;/b&gt;')
+  })
+
+  it('leaves an ordinary row exactly as it was', () => {
+    const html = hathorTransferRow(
+      {
+        transactionHash: EVM_TX,
+        hathorTxId: HATHOR_TX,
+        sender: 'HEdGWy3vQbAY6aEhZBGzwFLPAh4jbpEnTP',
+        amount: '500',
+        amountDecimals: 2,
+        tokenSymbol: 'HTR',
+        status: 0,
+        votes: 0,
+        signatures: 0,
+      } as unknown as Parameters<typeof hathorTransferRow>[0],
+      EXPLORER,
+      4,
+    )
+
+    expect(html).toContain(`href="${EXPLORER}/transaction/${HATHOR_TX}"`)
+    expect(html).toContain('HEdGWy...EnTP')
+    expect(textOf(html)).toContain('5.00 HTR')
+  })
+})
